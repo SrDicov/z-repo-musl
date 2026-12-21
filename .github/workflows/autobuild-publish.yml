@@ -63,9 +63,9 @@ jobs:
             echo "Full repodata rebuild requested; skipping package builds."
             PKGS=""
           elif [ -n "${{ github.event.inputs.packages }}" ]; then
-            PKGS=$(python3 .github/scripts/autopkg/cli.py plan --repo z-packages --all --arch "$ARCH" --limit 0 ${{ github.event.inputs.packages }} | tr '\n' ' ')
+            PKGS=$(python3 z-packages/.github/scripts/autopkg/cli.py plan --repo z-packages --all --arch "$ARCH" --limit 0 ${{ github.event.inputs.packages }} | tr '\n' ' ')
           else
-            PKGS=$(python3 .github/scripts/autopkg/cli.py plan --repo z-packages --check-binrepo "${{ github.repository }}" --arch "$ARCH" --limit 0 | tr '\n' ' ')
+            PKGS=$(python3 z-packages/.github/scripts/autopkg/cli.py plan --repo z-packages --check-binrepo "${{ github.repository }}" --arch "$ARCH" --limit 0 | tr '\n' ' ')
           fi
           echo "pkgs=$PKGS" >> "$GITHUB_OUTPUT"
           echo "Packages to process: $PKGS"
@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for pkg in ${{ steps.planner.outputs.pkgs }}; do
-            python3 .github/scripts/autopkg/cli.py seed \
+            python3 z-packages/.github/scripts/autopkg/cli.py seed \
               --repo z-packages \
               --from-github "SrDicov/z-repo-musl" \
               --arch "$ARCH" \
@@ -92,7 +92,7 @@ jobs:
             if ! docker run --rm --privileged \
               -v /dev:/dev \
               -v "$PWD/z-packages:/void-packages" \
-              -v "$PWD/.github/scripts/autopkg:/autopkg:ro" \
+              -v "$PWD/z-packages/.github/scripts/autopkg:/autopkg:ro" \
               -w /void-packages \
               "$IMAGE" \
               sh -c '
@@ -153,7 +153,7 @@ jobs:
             [ "$REBUILD_REPODATA" = "true" ] && clean_flag="--clean-repodata"
             docker run --rm --privileged \
               -v "$PWD/dist:/dist" \
-              -v "$PWD/.github/scripts/autopkg:/autopkg:ro" \
+              -v "$PWD/z-packages/.github/scripts/autopkg:/autopkg:ro" \
               -e XBPS_PRIVATE_KEY="$XBPS_PRIVATE_KEY" \
               -e SIGNED_BY="$SIGNED_BY" \
               "$IMAGE" \
@@ -180,7 +180,7 @@ jobs:
             sudo rm -f dist/*.lock dist/*.tmp 2>/dev/null || true
             sudo chmod -R a+rX dist 2>/dev/null || true
             sudo chown -R $USER:$USER dist 2>/dev/null || true
-            python3 .github/scripts/autopkg/cli.py publish \
+            python3 z-packages/.github/scripts/autopkg/cli.py publish \
               --binpkgs-dir dist \
               --arch "$ARCH" \
               --backend github \
